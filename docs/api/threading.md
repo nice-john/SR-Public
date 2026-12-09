@@ -1,12 +1,15 @@
 # Threading rules
 
-Everything in the API is safe from world-generation threads, and `Reflowing.api()` is safe from any thread. What differs
-is whether a call can **block** or **build**.
+Every call in the API is safe from world-generation threads. `Reflowing.api()` is safe from any thread. Calls differ in one way: a call can **block** or **build**.
 
-## Calls that may build a plate inline (block the calling thread)
+## Calls that can build a plate inline (block the calling thread)
 
-These build a missing plate on the thread that asks, and wait for the build. Use them only where the chunk step you are in
-already waited for its plates (chunk generation from the features step on), or after `plates().ready(...)` said so.
+These calls build a missing plate on the thread that asks. They wait for the build. Use them only in these two cases:
+
+- The chunk step that you are in already waited for its plates (chunk generation from the features step on).
+- `plates().ready(...)` said that the plates are ready.
+
+The calls are:
 
 - `Streams.planAt`
 - `Streams.lakeSurfaceAt`
@@ -19,27 +22,26 @@ already waited for its plates (chunk generation from the features step on), or a
 ## Calls that never build
 
 - `Streams.planWithin` (returns the none plan if the plate is not built)
-- `Streams.lakeAt` (skips plates not built)
+- `Streams.lakeAt` (skips plates that are not built)
 - `Streams.sinksNear` (built plates only)
-- `Streams.greatLakeSurfaceAt` (passive; may say `GREAT_LAKE_UNKNOWN`)
-- every `Heights` call (`ground` never waits on a plate build)
+- `Streams.greatLakeSurfaceAt` (passive; can say `GREAT_LAKE_UNKNOWN`)
+- every `Heights` call (`ground` never waits for a plate build)
 - `Plates.ready`, `Plates.whenBuilt`, all the geometry calls
 
-`Plates.whenReady` requests the plates it is asked about and returns a future. `Plates.whenBuilt` does the same wait
-without making the request.
+`Plates.whenReady` requests the plates that you ask about, and it returns a future. `Plates.whenBuilt` does the same wait but does not make the request.
 
-## Futures complete on the core's thread
+## Futures complete on the thread of the core
 
-`whenReady` and `whenBuilt` complete on the thread that finishes the build. Do not do real work inside the completion
-callback; hand it to your own executor. A plate nobody ever builds leaves a `whenBuilt` future pending: simply drop the
-future when you stop caring.
+`whenReady` and `whenBuilt` complete on the thread that finishes the build. Do not do real work in the completion callback. Hand the work to your own executor. If nobody ever builds a plate, a `whenBuilt` future stays pending. When you no longer need the future, drop it.
 
-## Resolvers and producers run on the core's threads
+## Resolvers and producers run on the threads of the core
 
-`DeadEndResolver` and `ResurgenceResolver` are called from plate-build worker threads, several at once. They must be pure
-functions of their arguments (networks rebuild identically), and `Terrain` must be thread-safe. `FlowLayerProducer` runs on
-the grid-build worker and must be deterministic and cheap. `FootprintVeto` must be pure and cheap, and must not build a
-plate or load a chunk.
+The core calls `DeadEndResolver` and `ResurgenceResolver` from plate-build worker threads. Several calls can run at the same time. These rules apply:
+
+- A resolver must be a pure function of its arguments, because networks rebuild identically.
+- `Terrain` must be thread-safe.
+- `FlowLayerProducer` runs on the grid-build worker. It must be deterministic and cheap.
+- `FootprintVeto` must be pure and cheap. It must not build a plate. It must not load a chunk.
 
 ## Where to call from
 
@@ -52,5 +54,4 @@ plate or load a chunk.
 
 ## Views are shared
 
-A `Waters`, `StreamPlan`, `PlateRef` and the like are views of the engine's own objects, shared across threads. They are
-read-only; never modify a returned array or list.
+A `Waters`, a `StreamPlan`, a `PlateRef` and similar objects are views of objects in the engine. The threads share them. They are read-only. Do not modify a returned array or list.

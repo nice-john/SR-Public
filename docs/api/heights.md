@@ -1,6 +1,6 @@
 # Reading heights
 
-`Waters.heights()` returns a `Heights` object. Most mods only need one call: **`ground`**.
+`Waters.heights()` returns a `Heights` object. Most mods need only one call: **`ground`**.
 
 ```java
 Heights h = Reflowing.api().watersFor(level).heights();
@@ -13,43 +13,45 @@ h.ground(xs, zs, out, n);                     // many columns: out[i] for (xs[i]
 
 ## ground: the shared ground
 
-`ground` answers the game's own ground height (`getBaseHeight(OCEAN_FLOOR_WG)`: the top solid block plus one, the sea
-floor under water) within a **safe band**: the answer is at most 6 blocks below and at most 2 blocks above the game's
-number. The core picks, once per terrain stack, the cheapest way of reading that passes a check against the game's own
-read on a sample of at least 4,096 columns (every column in the band, or at least 99% in it and none more than 3 blocks
-above). The stream planner reads through the same mechanism, so the core, the planner and every mod share one answer.
+`ground` answers the ground height of the game itself. That height is `getBaseHeight(OCEAN_FLOOR_WG)`: the top solid block plus one, or the sea floor under water. The answer is inside a **safe band**. It is at most 6 blocks below the game's number and at most 2 blocks above it.
 
-- Never `NaN`, never an ocean stand-in.
-- Works at every declared level, heights only included.
-- Never waits on a plate build and never starts one.
-- Any number of threads may call at once. Give it the whole batch you have; the core splits and gathers the columns itself.
-- The band is checked on a sample, not on every column.
+The core chooses the cheapest way of reading that passes a check. It makes this choice one time for each terrain stack. The check compares the read with the game's own read on a sample of at least 4,096 columns. The read passes in one of two cases:
 
-**Who gets the fast path.** The shared mechanism and its memo serve signed family jars and verified collaborators. Any
-other caller still gets a correct answer: the game's own read, on the calling thread, exact but slower. Nothing else about
-the call changes. `Companion.accepted()` tells you which one you are. See [Signed-only calls](signed-only.md).
+- every column is in the band
+- at least 99% of the columns are in the band, and none is more than 3 blocks above
+
+The stream planner reads through the same mechanism. So the core, the planner and every mod share one answer.
+
+- `ground` is never `NaN`. It is never an ocean stand-in.
+- It works at every declared level, heights-only installs included.
+- It never waits for a plate build. It never starts a plate build.
+- Any number of threads can call it at the same time.
+- Give it the whole batch that you have. The core splits and gathers the columns itself.
+- The core checks the band on a sample, not on every column.
+
+**Who gets the fast path.** The shared mechanism and its memo serve signed family jars and verified collaborators. Any other caller still gets a correct answer. That answer is the game's own read, on the calling thread. It is exact but slower. Nothing else about the call changes. `Companion.accepted()` tells you which case applies to you. Read [Signed-only calls](signed-only.md).
 
 ## The other height reads
 
-These read through the planner. Use them only when you want the planner's view of the ground rather than the game's.
+These calls read through the planner. Use them only when you want the planner's view of the ground, not the game's view.
 
 | Call | Answers |
 |---|---|
-| `prepared(x, z)` | the ground the streams were laid on (the plate's relief with its valleys); `NaN` where nothing is prepared or in open ocean. Not the game's number. |
-| `planned(x, z)` | the planning reader's ground, from cache where a plate was built over the column. May be an estimate. At or below `noGroundBelow()` where the ocean shortcut skips the column. Never `NaN`. |
-| `exact(x, z)` | the planner's memoised reader; never builds a plate. Close to the game's number but not guaranteed equal: use `ground` for that. |
-| `estimate(x, z)` | the reader's plain height; may be an estimate or the ocean stand-in. Never `NaN`. |
-| `floorBatch(xs, zs, out, n)` | land and sea floor in one batch through the planner's reader, for filling a lattice. No stand-in once the world is wired. |
+| `prepared(x, z)` | the ground that the streams were laid on (the plate's relief with its valleys). `NaN` where nothing is prepared or in open ocean. It is not the game's number. |
+| `planned(x, z)` | the ground of the planning reader, from cache where a plate was built over the column. It can be an estimate. It is at or below `noGroundBelow()` where the ocean shortcut skips the column. It is never `NaN`. |
+| `exact(x, z)` | the memoised reader of the planner. It never builds a plate. It is close to the game's number but not always equal. Use `ground` for an equal number. |
+| `estimate(x, z)` | the plain height of the reader. It can be an estimate or the ocean stand-in. It is never `NaN`. |
+| `floorBatch(xs, zs, out, n)` | land and sea floor in one batch through the planner's reader, to fill a lattice. There is no stand-in once the world is wired. |
 | `batch(xs, zs, out, n)` | bulk `estimate`. |
-| `groundBatch(xs, zs, out, n)` | bulk grade-critical ground through the planner's reader. Not exact. |
-| `batchCapable()` | true when `batch` is faster than per-column reads. Not needed with `ground`. |
-| `noGroundBelow()` | the "not ground" threshold: a height at or below it marks a column the ocean shortcut skipped. Test `h <= noGroundBelow()`. |
+| `groundBatch(xs, zs, out, n)` | bulk grade-critical ground through the planner's reader. It is not exact. |
+| `batchCapable()` | true when `batch` is faster than reads of single columns. You do not need it with `ground`. |
+| `noGroundBelow()` | the "not ground" threshold. A height at or below it marks a column that the ocean shortcut skipped. Test `h <= noGroundBelow()`. |
 
-In a heights-only install `prepared` returns `NaN` everywhere, because nothing is prepared.
+In a heights-only install, `prepared` returns `NaN` everywhere, because nothing is prepared.
 
 ## Which one should I call?
 
-- Drawing or placing something on the terrain: `ground`.
-- Matching the ground a stream was carved into: `prepared`, falling back to `ground` where it is `NaN`.
-- Filling a large lattice the way the planner does: `floorBatch`.
-- Everything else: `ground`.
+- To draw or place something on the terrain: use `ground`.
+- To match the ground that a stream was carved into: use `prepared`. Where it is `NaN`, fall back to `ground`.
+- To fill a large lattice in the way that the planner does: use `floorBatch`.
+- For everything else: use `ground`.

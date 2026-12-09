@@ -1,10 +1,11 @@
 # Biome groups and tags
 
-Streams Reflowing decides most per-biome behaviour through ordinary Minecraft tags, so a datapack or a mod can change it
-by adding entries to a tag. This is how a modded biome joins a bank group, or opts out of streams.
+Streams Reflowing uses ordinary Minecraft tags to decide most behaviour for each biome. A tag is a named list of
+entries. A datapack or a mod can change the behaviour when it adds entries to a tag. In this way a modded biome joins a
+bank group or opts out of streams.
 
-All tag files below are normal tag JSON. Always write modded and optional entries as `{ "id": "...", "required": false }`
-so your file still loads when that mod is not installed:
+All tag files in this guide are normal tag JSON. Write each modded or optional entry as
+`{ "id": "...", "required": false }`. Then the file still loads when that mod is not installed:
 
 ```json
 {
@@ -17,15 +18,15 @@ so your file still loads when that mod is not installed:
 }
 ```
 
-Keep `"replace": false` so you add to the shipped list instead of replacing it.
+Keep `"replace": false`. Then your entries add to the shipped list and do not replace it.
 
 ## Bank groups
 
-The built-in [hydraulic bank styles](hydraulic-banks.md) are one style per group. A group is the biome tag
-`#streamsreflowing:bank_groups/<group>`, defined in the file
-`data/streamsreflowing/tags/worldgen/biome/bank_groups/<group>.json`.
+The built-in [hydraulic bank styles](hydraulic-banks.md) have one style for each group. A group is the biome tag
+`#streamsreflowing:bank_groups/<group>`. The file
+`data/streamsreflowing/tags/worldgen/biome/bank_groups/<group>.json` defines it.
 
-The groups, with what each one starts with:
+This table shows each group and the biomes it starts with:
 
 | Group tag | Starts with |
 |---|---|
@@ -44,11 +45,14 @@ The groups, with what each one starts with:
 | `bank_groups/temperate_water` | oceans and rivers |
 | `bank_groups/cold_water` | frozen rivers and cold and frozen oceans |
 
-To put a modded biome in a group, add it to that group's tag. Each shipped group tag already lists the vanilla biomes of the
-group plus the loaders' convention tags (`c:` tags on NeoForge and Fabric, `forge:` tags on 1.20.1, all optional), so most
-modded biomes join the group their own tags say without you doing anything.
+To put a modded biome in a group, add it to the tag of that group. Each shipped group tag already lists:
 
-Example, making a modded biome count as desert for banks, in `data/streamsreflowing/tags/worldgen/biome/bank_groups/desert.json`:
+- the vanilla biomes of the group;
+- the convention tags of the loaders (`c:` tags on NeoForge and Fabric, `forge:` tags on 1.20.1). All of these are optional.
+
+So most modded biomes join the group that their own tags name. You do not need to do anything.
+
+This example makes a modded biome count as desert for banks. Put it in `data/streamsreflowing/tags/worldgen/biome/bank_groups/desert.json`:
 
 ```json
 {
@@ -59,16 +63,16 @@ Example, making a modded biome count as desert for banks, in `data/streamsreflow
 }
 ```
 
-Where a biome sits in two groups, the higher one in the built-in order wins (each group's style excludes the groups above
-it). If you would rather give a biome its own look, ship a style for it instead; see
-[hydraulic banks](hydraulic-banks.md) and [bank styles](bank-styles.md).
+If a biome is in two groups, the higher group in the built-in order wins. The style of each group excludes the groups
+above it. To give a biome its own look, ship a style for that biome. See [hydraulic banks](hydraulic-banks.md) and
+[bank styles](bank-styles.md).
 
 ## Other biome tags
 
 | Tag | Effect |
 |---|---|
-| `#streamsreflowing:no_streams` | Biomes where no stream starts and no lake forms on its own. A stream that starts elsewhere still runs through them. Ships empty; mods and packs add biomes. (The config setting `streamBiomeBlacklist` is the same list for players.) |
-| `#streamsreflowing:no_underwater_flora` | Biomes that get no seagrass or other water plants from the underwater-flora pass, and no `bed` or `waterline` scenery. Ships empty. |
+| `#streamsreflowing:no_streams` | Biomes where no stream starts and no lake forms on its own. A stream that starts elsewhere still runs through them. Ships empty; mods and packs add biomes. The config setting `streamBiomeBlacklist` is the same list for players. |
+| `#streamsreflowing:no_underwater_flora` | Biomes that get no seagrass or other water plants from the underwater-flora pass. They also get no `bed` or `waterline` scenery. Ships empty. |
 | `#streamsreflowing:no_bank_grass` | Biomes that get no simple bank grass or ferns (snowy and frozen biomes, mushroom fields). Ships with the snowy set. |
 | `#streamsreflowing:rocky_banks` | Biomes the classic mountain style treats as rocky. |
 
@@ -76,16 +80,25 @@ Block, entity and feature tags:
 
 | Tag | Effect |
 |---|---|
-| `#streamsreflowing:underwater_vegetation_floor` (block) | The blocks the underwater plants may grow on: dirt, sand, gravel, clay and mud families by default. Add your mod's soils. |
-| `#streamsreflowing:ignores_current` (entity type) | Entity types a current never pushes, on top of the built-in coverage (water mobs, drowned, guardians). Useful for modded aquatic mobs, or for a ridden broom or carpet. |
-| `#streamsreflowing:drifts_in_current` (entity type) | Entity types a current carries along although the game never pushes them: floating flotsam, barrels, bobbing lures. |
-| `#streamsreflowing:biome_boost_excluded` (placed feature) | Placed features the biome-boost plants beside the water must never use. |
+| `#streamsreflowing:underwater_vegetation_floor` (block) | The blocks that the underwater plants can grow on. By default these are the dirt, sand, gravel, clay and mud families. Add the soils of your mod. |
+| `#streamsreflowing:ignores_current` (entity type) | Entity types that a current never pushes, in addition to the built-in coverage (water mobs, drowned, guardians). Use it for modded aquatic mobs, or for a ridden broom or carpet. |
+| `#streamsreflowing:drifts_in_current` (entity type) | Entity types that a current carries along, although the game never pushes them. Examples are floating flotsam, barrels and bobbing lures. |
+| `#streamsreflowing:biome_boost_excluded` (placed feature) | Placed features that the biome-boost plants beside the water must never use. |
 
-Folder names for block and entity tags depend on the Minecraft version: 1.21 and later use `tags/block` and
-`tags/entity_type`; 1.20.1 uses `tags/blocks` and `tags/entity_types`. The mod ships both spellings.
+The folder names for block and entity tags depend on the Minecraft version:
+
+- 1.21 and later use `tags/block` and `tags/entity_type`.
+- 1.20.1 uses `tags/blocks` and `tags/entity_types`.
+
+The mod ships both spellings.
 
 ## Dimensions
 
-Which dimensions get streams is a setting, not a tag: `streamDimensions` in `config/reflowing.properties` (or in a
-[config pack](../config-packs.md)). It takes comma-separated dimension ids, `modid:*` wildcards, or `*` for every dimension.
-There are no per-dimension settings: to make one dimension look different, give its biomes their own bank styles.
+A setting decides which dimensions get streams. A tag does not decide this. The setting is `streamDimensions` in
+`config/reflowing.properties` or in a [config pack](../config-packs.md). It takes one of these values:
+
+- a comma-separated list of dimension ids;
+- `modid:*` wildcards;
+- `*` for every dimension.
+
+There are no settings for each dimension. To make one dimension look different, give its biomes their own bank styles.

@@ -1,14 +1,10 @@
 # Interfaces you implement (the spi package)
 
-`dev.reflowing.api.v1.spi` holds the interfaces your mod implements. Implement only these (and `Terrain`, from the main
-package, for your own planner). Never implement a view interface such as `StreamPlan` or `PlateRef`. `ApiProvider` belongs
-to the core alone.
+`dev.reflowing.api.v1.spi` holds the interfaces that your mod implements. Implement only these interfaces. The exception is `Terrain` from the main package, which you implement for your own planner. Never implement a view interface such as `StreamPlan` or `PlateRef`. `ApiProvider` belongs to the core alone.
 
-Registering a resolver, veto, continents or flow producer is **signed-only**: from an unsigned jar the registration is
-ignored and one warning line naming your class is written to the log. See [Signed-only calls](signed-only.md).
+Registering a resolver, a veto, continents or a flow producer is **signed-only**. From an unsigned jar, the core ignores the registration and writes one warning line to the log. The line names your class. Read [Signed-only calls](signed-only.md).
 
-All hook registrations are "one of each per game": a new call replaces the previous one, and `null` clears it. Register
-at mod construction, before any world loads.
+All hook registrations are "one of each per game". A new call replaces the previous one. `null` clears it. Register at mod construction, before any world loads.
 
 ## Terrain (main package)
 
@@ -21,8 +17,7 @@ public interface Terrain {
 }
 ```
 
-The ground a planner works on. Must be a pure function of its arguments and safe from several threads at once. Resolvers
-receive one so they can probe the ground; an add-on that runs its own planner implements one.
+`Terrain` is the ground that a planner works on. It must be a pure function of its arguments. It must be safe from several threads at the same time. Resolvers receive a `Terrain` so that they can probe the ground. An add-on that runs its own planner implements one.
 
 ## Wetness
 
@@ -33,8 +28,7 @@ public interface Wetness {
 }
 ```
 
-How readily streams form at a position, for a planner you run yourself. Pure and thread-safe. Pass `null` to
-`Planners.create` for "wet everywhere".
+`Wetness` says how readily streams form at a position, for a planner that you run yourself. It must be pure and thread-safe. To get "wet everywhere", pass `null` to `Planners.create`.
 
 ## DeadEndResolver
 
@@ -45,10 +39,9 @@ public interface DeadEndResolver {
 }
 ```
 
-Asked about every stream that reaches no outlet, before it is dropped. Return `true` to keep the stream with
-`candidate` as its sink (it is then carved like any other stream and ends at a sink the network records). Must be a pure
-function of its arguments, because networks rebuild identically; it is called from plate-build worker threads, several at
-once. Applies to plates built after you register.
+The core asks this resolver about every stream that reaches no outlet, before it drops the stream. To keep the stream, return `true`. The stream keeps `candidate` as its sink. The core then carves it like any other stream, and it ends at a sink that the network records.
+
+The resolver must be a pure function of its arguments, because networks rebuild identically. The core calls it from plate-build worker threads, and several calls can run at the same time. It applies to plates that are built after you register.
 
 ```java
 Reflowing.api().hooks().deadEnds((sink, terrain, seed) ->
@@ -64,9 +57,7 @@ public interface ResurgenceResolver {
 }
 ```
 
-Asked how far, in blocks, the water of a stream that goes underground may run before it comes back out. Return 0 or less
-to keep it underground. Same purity and threading rules as the dead-end resolver. Applies to plates built after you
-register.
+The core asks how far, in blocks, the water of an underground stream can run before it comes back out. To keep the water underground, return 0 or less. The purity and threading rules are the same as for the dead-end resolver. It applies to plates that are built after you register.
 
 ## FootprintVeto
 
@@ -77,10 +68,7 @@ public interface FootprintVeto {
 }
 ```
 
-Your say on whether a structure may stand where it wants to, for water you put elsewhere (cave streams, cavern lakes).
-It is asked once per candidate whose footprint the core found clear, with the plates around it already built, and the box
-is in world coordinates, inclusive, already padded. Return `true` when your water meets the box. Must be pure and cheap:
-nothing here may build a plate or load a chunk.
+With this interface, you decide if a structure can stand where it wants to stand. Use it for water that you put elsewhere (cave streams, cavern lakes). The core asks once for each candidate whose footprint it found clear. The plates around the candidate are already built. The box is in world coordinates. It is inclusive and already padded. Return `true` when your water meets the box. The veto must be pure and cheap. It must not build a plate. It must not load a chunk.
 
 ## FlowLayerProducer
 
@@ -91,9 +79,7 @@ public interface FlowLayerProducer {
 }
 ```
 
-Supplies extra current for a chunk (cave streams under the surface, say). It is called on the grid-build worker once all
-the plates the chunk depends on are ready. It must be deterministic for a chunk and cheap, and may return an empty list or
-`null`. Every layer must come from `FlowLayers.layer`; others are dropped.
+A producer supplies extra current for a chunk (for example cave streams under the surface). The core calls it on the grid-build worker, when all the plates that the chunk depends on are ready. It must be deterministic for a chunk and cheap. It can return an empty list or `null`. Every layer must come from `FlowLayers.layer`. The core drops other layers.
 
 ```java
 FlowLayers flow = Reflowing.api().flow();
@@ -117,33 +103,35 @@ flow.register((level, waters, cx, cz) -> {
 });
 ```
 
-Producers accumulate; there is no removal. `FlowLayers.encode(dirX, dirZ)` packs a downstream vector into an angle byte and
-never answers `none()`. `size()` is 256, the columns in a chunk layer.
+Producers accumulate. You cannot remove a producer. `FlowLayers.encode(dirX, dirZ)` packs a downstream vector into an angle byte. It never answers `none()`. `size()` is 256, the number of columns in a chunk layer.
 
 ## ContinentCells
 
-A terrain mod can declare its continents as the cells of a lattice, so the large rivers and the erosion are planned one
-continent at a time with nothing draining across a plate border:
+A terrain mod can declare its continents as the cells of a lattice. Then the core plans the large rivers and the erosion for one continent at a time, and nothing drains across a plate border:
 
 ```java
 Reflowing.api().hooks().continents(cells);
 ```
 
-Read the Javadoc of `ContinentCells` for the full contract. In short: a seed per integer lattice cell of size `scale()`
-blocks (`seedX(cx, cz)`, `seedZ(cx, cz)`), the seed staying within its cell by at least a hundredth of the scale. The
-terrain generates land as a warped falloff from each seed and sea between seeds, so a cell's border runs through ocean.
-Optional methods (all with defaults): `jitter()`, `warp()`, `warpScale()`, `warpCorner(i, j)`, `offsetX()`, `offsetZ()`,
-`weight(cx, cz)`, `weightSpread()`, `hasLand(cx, cz)`, `unit(cx, cz)` and `source()` (a name for the log). It is read when
-a world's plates are set up, so install it before the first world loads. Calling again only replaces the stored
-reference. Used when the player's settings allow it, the scale is within the configured maximum, and the world was not
-already planned on the plain lattice.
+Read the Javadoc of `ContinentCells` for the full contract. This is a short version:
 
-Registering continents is signed-only now and is planned to open to every mod once Rivers Reflowing is released.
+- There is one seed for each integer lattice cell of size `scale()` blocks (`seedX(cx, cz)`, `seedZ(cx, cz)`).
+- The seed stays inside its cell by at least a hundredth of the scale.
+- The terrain generates land as a warped falloff from each seed, and sea between the seeds. So the border of a cell runs through ocean.
+
+The optional methods all have defaults: `jitter()`, `warp()`, `warpScale()`, `warpCorner(i, j)`, `offsetX()`, `offsetZ()`, `weight(cx, cz)`, `weightSpread()`, `hasLand(cx, cz)`, `unit(cx, cz)` and `source()` (a name for the log).
+
+The core reads the continents when it sets up the plates of a world. Install them before the first world loads. A second call only replaces the stored reference. The core uses the continents when all these conditions are true:
+
+- The settings of the player allow it.
+- The scale is within the configured maximum.
+- The world was not already planned on the plain lattice.
+
+Registering continents is signed-only now. The plan is to open it to every mod once Rivers Reflowing is released.
 
 ## Running a planner of your own
 
-`Planners.create` makes a planner over your own terrain (a Nether floor, say). It is signed-only and throws
-`IllegalStateException` for an unsigned caller.
+`Planners.create` makes a planner over your own terrain (for example a Nether floor). It is signed-only. For an unsigned caller, it throws `IllegalStateException`.
 
 ```java
 Planners planners = Reflowing.api().planners();
@@ -157,8 +145,6 @@ PlannerConfig cfg = planners.config(16, 1.5, 256, 32, 8)   // gridSpacing, width
 Waters mine = planners.create(worldSeed, cfg, myTerrain, null);   // null wetness = wet everywhere
 ```
 
-A planner you create is yours: nothing is stored on disk, no plate is built ahead (plates are built on the thread that
-first asks), and it always plans in full whatever anyone declared. Keep one per level and reuse it. The `Builder`
-methods are `seaLevel`, `growFromWater`, `growDensity`, `minRiverAccumulation`, `minSeaChainNodes`, `wetnessMultiplier`,
-`containmentBerm`, `confineToBanks`, `bankNoise` and `appearance`; each has a one-line description in its Javadoc. A
-`Builder` is not thread-safe.
+A planner that you create is yours. Nothing is stored on disk. The core builds no plate ahead. It builds plates on the thread that asks first. The planner always plans in full, whatever anyone declared. Keep one planner for each level and reuse it.
+
+The `Builder` methods are `seaLevel`, `growFromWater`, `growDensity`, `minRiverAccumulation`, `minSeaChainNodes`, `wetnessMultiplier`, `containmentBerm`, `confineToBanks`, `bankNoise` and `appearance`. Each has a one-line description in its Javadoc. A `Builder` is not thread-safe.

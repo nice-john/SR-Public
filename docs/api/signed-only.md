@@ -1,24 +1,27 @@
 # Signed-only calls
 
-**Reading is open to every mod.** Anyone may read stream plans, lakes, sinks, plunge pools, plates, `Heights` (with
-`ground` answering through the game's own read), `ChannelShape`, `Platform`, and the settings tabs and rows.
+**Every mod can read.** Any mod can read these items:
 
-A small set of calls, the ones that serve distant views and the ones that change what generates, are limited to jars
-signed by the Reflowing family or by a verified collaborator. Everything else in the API works the same for everyone.
+- stream plans, lakes, sinks, plunge pools and plates
+- `Heights` (with `ground` answering through the game's own read)
+- `ChannelShape` and `Platform`
+- the settings tabs and rows
+
+A small set of calls is limited to jars that the Reflowing family or a verified collaborator signed. These calls serve distant views, or they change what generates. Everything else in the API works in the same way for everyone.
 
 ## What needs a signed jar
 
 | Call | What an unsigned caller gets instead |
 |---|---|
-| **`Companion`**: every method (fast heights, held-copy heights, raw and finished ground scopes, structure questions) | each method's refusal value, below |
+| **`Companion`**: every method (fast heights, held-copy heights, raw and finished ground scopes, structure questions) | the refusal value of each method, below |
 | **`Heights.ground`**: the accelerated mechanism and shared memo | a correct answer from the game's own read, on the calling thread (exact, slower) |
-| **`Hooks.deadEnds`**, **`Hooks.resurgence`**, **`Hooks.footprintVeto`**, **`Hooks.continents`** | the registration is ignored; one warning line naming your class is logged |
-| **`FlowLayers.register`** | the registration is ignored; one warning line naming your class is logged |
+| **`Hooks.deadEnds`**, **`Hooks.resurgence`**, **`Hooks.footprintVeto`**, **`Hooks.continents`** | the core ignores the registration and logs one warning line that names your class |
+| **`FlowLayers.register`** | the core ignores the registration and logs one warning line that names your class |
 | **`Planners.create`** | throws `IllegalStateException` |
-| **Declaring `Need.NETWORKS`** | counts as `Need.HEIGHTS`: you read the network the family's modules plan and carve, never one planned only as data for you |
+| **Declaring `Need.NETWORKS`** | counts as `Need.HEIGHTS`: you read the network that the modules of the family plan and carve, never a network planned only as data for you |
 | **The large-river calls**, until Rivers Reflowing is released: `largeRiversPresent()`, `Streams.largeRiverAt`, `Streams.greatLakeSurfaceAt`, and the great-lake half of `Streams.lakeSurfaceAt` | `largeRiversPresent()` and `largeRiverAt` answer `false`; `greatLakeSurfaceAt` and the great-lake half of `lakeSurfaceAt` answer "no lake" |
 
-`Hooks.continents` is signed-only today and is planned to open to every mod once Rivers Reflowing is released.
+`Hooks.continents` is signed-only today. The plan is to open it to every mod once Rivers Reflowing is released.
 
 ### Companion refusal values
 
@@ -46,19 +49,17 @@ if (Reflowing.api().companion().accepted()) {
 }
 ```
 
-`Companion.accepted()` reports whether the **calling class's jar** is signed by the family or a verified collaborator. It
-answers for `Heights.ground` too: when it is `false`, `ground` is on the game's own read.
+`Companion.accepted()` reports if the family or a verified collaborator signed the **jar of the calling class**. It also answers for `Heights.ground`. When it is `false`, `ground` uses the game's own read.
 
-An ignored hook or flow-layer registration writes one warning line to the log naming the calling class, so a refusal is
-never silent.
+When the core ignores a hook or a flow-layer registration, it writes one warning line to the log. The line names the calling class. So a refusal is never silent.
 
 ## Signed-only is a property of the jar, not of the call site
 
-Nothing in your code changes between a signed and an unsigned build. You write the calls as documented, and the core
-answers according to the jar the calling class came from. Write your mod so it keeps working on the refusal values: for a
-hook or a producer that is simply "no effect", for heights it is the slower correct path.
+Your code does not change between a signed build and an unsigned build. Write the calls as this guide documents them. The core answers according to the jar that the calling class came from. Write your mod so that it keeps working on the refusal values:
+
+- For a hook or a producer, the refusal means "no effect".
+- For heights, the refusal means the slower correct path.
 
 ## Becoming a verified collaborator
 
-If your mod needs one of these calls, open an issue in this repository and say what you are building. The developer
-will get back to you about verifying your jar.
+If your mod needs one of these calls, open an issue in this repository. Say what you are building. The developer will contact you about the verification of your jar.

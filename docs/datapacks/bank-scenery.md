@@ -1,16 +1,17 @@
 # Bank scenery
 
-Bank scenery is what stands along the water: rocks, logs, reeds, lily pads, flowers, palms, seagrass. A **bank scenery
-definition** (a "bank feature" file) is a named list of placed features. Bank styles name definitions on their rings, and
-each ring decides where and how often the scenery is placed.
+Bank scenery is the set of objects that stand along the water. Examples are rocks, logs, reeds, lily pads, flowers,
+palms and seagrass. A **bank scenery definition** (a "bank feature" file) is a named list of placed features. A placed
+feature is a game object that world generation puts in the world. A bank style is a set of rings. A ring is one layer of
+bank blocks. Each ring names definitions and decides where and how often the scenery is placed.
 
-Files live in:
+The definition files are in these places:
 
-- `data/<namespace>/streamsreflowing/bank_feature/<name>.json`: datapacks and mods.
-- `config/streamsreflowing/bank_features/*.json`: your own, on one instance. The mod seeds a `README.md` and an
-  `examples/` folder there; only top-level `*.json` files are loaded.
+- `data/<namespace>/streamsreflowing/bank_feature/<name>.json`: for datapacks and mods.
+- `config/streamsreflowing/bank_features/*.json`: your own files on one instance. The mod puts a `README.md` and an
+  `examples/` folder there. The mod loads only top-level `*.json` files.
 
-A definition is referred to by `namespace:name` (for a datapack file) or by its bare file name (for a config file).
+To name a definition, use `namespace:name` for a datapack file. Use the bare file name for a config file.
 
 ## A definition
 
@@ -25,18 +26,18 @@ A definition is referred to by `namespace:name` (for a datapack file) or by its 
 }
 ```
 
-A definition used from a ring holds **only the scenery itself**: its `features` list of placed-feature ids. Each placement
-picks one of them at random. It does not say where it goes; the ring does. Naming a placed feature directly in a ring
-places nothing: it has to go through a definition.
+A definition that a ring uses holds **only the scenery itself**. This is its `features` list of placed-feature ids.
+Each placement picks one id from the list at random. The definition does not say where the scenery goes. The ring says
+where it goes. If a ring names a placed feature directly, nothing is placed. The ring must name a definition.
 
-The ids in `features` are ordinary placed features, so you can list the mod's own, the game's (for example
-`minecraft:patch_sugar_cane`), or your own mod's (`yourmod:palm_tree`). A feature is run directly at the chosen column, so
-it lands on the bank. The core checks only that there is sturdy ground beneath, so nothing floats; a tree feature makes
-a tree at the water, so choose small features unless you want that.
+The ids in `features` are ordinary placed features. You can list the features of this mod, of the game (for example
+`minecraft:patch_sugar_cane`) or of your own mod (`yourmod:palm_tree`). The core runs the feature directly at the chosen
+block column, so the feature lands on the bank. The core checks only that sturdy ground is below the feature, so nothing
+floats. A tree feature makes a tree at the water. Choose small features unless you want trees at the water.
 
 ## Using a definition in a ring
 
-In a [hydraulic style](hydraulic-banks.md#scenery-in-rings) or a [classic style](bank-styles.md#features-scenery-on-a-ring):
+Use this form in a [hydraulic style](hydraulic-banks.md#scenery-in-rings) or a [classic style](bank-styles.md#features-scenery-on-a-ring):
 
 ```json
 "waterline": {
@@ -49,16 +50,20 @@ In a [hydraulic style](hydraulic-banks.md#scenery-in-rings) or a [classic style]
 ```
 
 - `id`: the definition.
-- `chance`: percent of the sampled sites in this ring that get one (0 to 100).
-- `when` (hydraulic styles): conditions on the stream at the site, such as `speed`, `bend`, `side`, `depth`, `below_fall`.
+- `chance`: the percent of the sampled sites in this ring that get one (0 to 100).
+- `when` (hydraulic styles): conditions on the stream at the site. Examples are `speed`, `bend`, `side`, `depth` and `below_fall`.
 
-Where a feature lands depends on its ring: `bank` and the rings above it on dry land beside the water, `bed` on the
-submerged floor, `waterline` at the open water's surface.
+The ring decides where a feature lands:
+
+- `bank` and the rings above it: on dry land beside the water.
+- `bed`: on the submerged floor.
+- `waterline`: at the surface of the open water.
 
 ## Scenery that places itself
 
-A definition can also carry its own targeting, to be run on every matching near-water column without a ring naming it.
-These entries run on top of the styles' scenery. There is no selection contest: every matching entry runs.
+A definition can also carry its own targeting. The core then runs it on every matching near-water block column, and no
+ring must name it. These entries run in addition to the scenery of the styles. No entry wins over another entry. Every
+matching entry runs.
 
 ```json
 {
@@ -78,12 +83,16 @@ These entries run on top of the styles' scenery. There is no selection contest: 
 | `exclude_tags` | list of biome tags | none | never run in a biome that has any of these tags |
 | `chance` | 0 to 100 | `100` | percent chance for each column next to water |
 
-For a near-water column an entry runs when the biome is not excluded (an exclude always wins) and it is included: `biomes`
-and `tags` are both empty (it runs everywhere), or the biome is named in `biomes`, or the biome has every tag in `tags`.
-Then `chance` rolls per column. Whether this pass runs at all, and how far it reaches, is the `bankFeatures` setting (0 =
-nowhere, 1 = this mod's streams, 2 = also its lakes, 3 = every water edge; see [config packs](../config-packs.md)).
+For a near-water block column, an entry runs when both of these are true:
 
-A palm in one modded biome only:
+1. The biome is not excluded. An exclude always wins.
+2. The biome is included. This is true in any of these cases: `biomes` and `tags` are both empty (the entry runs everywhere); `biomes` names the biome; the biome has every tag in `tags`.
+
+Then the core rolls `chance` for each block column. The `bankFeatures` setting controls whether this pass runs and how far it
+reaches. The values are 0 = nowhere, 1 = this mod's streams, 2 = also its lakes, 3 = every water edge. See
+[config packs](../config-packs.md).
+
+This example places a palm in one modded biome only:
 
 ```json
 {
@@ -95,7 +104,7 @@ A palm in one modded biome only:
 
 ## Built-in definitions
 
-The mod ships these definitions under the `streamsreflowing` namespace. Name one in your ring as `streamsreflowing:<name>`.
+The mod includes these definitions in the `streamsreflowing` namespace. To use one, name it in your ring as `streamsreflowing:<name>`.
 
 | Definition | What it places |
 |---|---|
@@ -112,12 +121,12 @@ The mod ships these definitions under the `streamsreflowing` namespace. Name one
 | `small_dripleaf` | Small dripleaf in the shallows |
 | `bushes`, `moss`, `flowers`, `ferns`, `sweet_berries`, `dead_bushes`, `bamboo` | Plants on dry ground |
 
-To change one of these for every style, put a file with the same name in a datapack at
+To change one of these for every style, put a file with the same name in a datapack. Put the file in
 `data/streamsreflowing/streamsreflowing/bank_feature/`.
 
 ## Where scenery can and cannot appear
 
-- A `bed` or `waterline` feature never appears in a biome tagged `#streamsreflowing:no_underwater_flora` (empty by default;
-  add frozen or dry biomes to it). See [biome groups and tags](biome-groups-and-tags.md).
-- A feature that cannot survive where its ring puts it is skipped quietly, never a crash.
-- Scenery respects the scope set by the `bankFeatures` setting and the biome blacklist the carve itself honours.
+- A `bed` or `waterline` feature never appears in a biome with the tag `#streamsreflowing:no_underwater_flora`. This tag is
+  empty by default. Add frozen or dry biomes to it. See [biome groups and tags](biome-groups-and-tags.md).
+- If a feature cannot survive where its ring puts it, the core skips the feature. This never causes a crash.
+- Scenery follows the scope that the `bankFeatures` setting sets. It also follows the biome blacklist that the carve uses.

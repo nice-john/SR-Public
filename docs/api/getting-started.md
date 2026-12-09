@@ -1,19 +1,17 @@
 # Getting started with the Reflowing API
 
-The Reflowing API lets another mod read what Reflowing Core has planned for the water in a world: where streams run,
-where lakes and waterfalls are, which way the water flows, and how high the ground is. This is API **revision 11**.
+The Reflowing API lets another mod read what Reflowing Core has planned for the water in a world. A mod can read where streams run, where lakes and waterfalls are, which way the water flows, and how high the ground is. This is API **revision 11**.
 
-Two packages make up the whole public surface:
+The public API has two packages:
 
-- `dev.reflowing.api.v1`: what your mod calls.
-- `dev.reflowing.api.v1.spi`: what your mod implements (resolvers, producers, the terrain and wetness interfaces).
+- `dev.reflowing.api.v1`: your mod calls this package.
+- `dev.reflowing.api.v1.spi`: your mod implements this package (resolvers, producers, the terrain and wetness interfaces).
 
-Name nothing else from the Reflowing jars. Every other class is renamed in the release jar and changes without notice.
+Do not name any other class from the Reflowing jars. The release jar renames every other class. Those classes change without notice.
 
 ## Add the API to your project
 
-You compile against the API package and let the installed Reflowing Core provide it at run time. In Gradle this is a
-compile-only dependency:
+Compile against the API package. The installed Reflowing Core supplies the API at run time. In Gradle, use a compile-only dependency:
 
 ```kotlin
 dependencies {
@@ -23,12 +21,11 @@ dependencies {
 
 <!-- TODO developer: where the API jar is published (Maven repository, release download, or both), and its coordinates. Until this is filled in, no download location is promised here. -->
 
-Do not bundle the API inside your own jar. The core brings it.
+Do not bundle the API in your own jar. The core brings the API.
 
 ## Declare the core as a dependency
 
-Tell the loader the oldest core your mod works with, so a too-old core is refused with a readable message instead of
-failing later on a missing method. The core's mod id is `reflowing`. Use the version of the core you compiled against.
+Tell the loader the oldest core that your mod works with. Then the loader refuses a core that is too old, and it shows a readable message. Without this, a missing method causes a later failure. The core's mod id is `reflowing`. Use the version of the core that you compiled against.
 
 NeoForge (`neoforge.mods.toml`) and Forge 1.20.1 (`mods.toml`):
 
@@ -47,8 +44,7 @@ Fabric (`fabric.mod.json`):
 "depends": { "reflowing": ">=3.0.0" }
 ```
 
-If your mod only uses the API when the core happens to be installed, use `"optional"` (Forge: `mandatory = false`) or
-Fabric's `"suggests"` instead, and read the next section.
+Your mod can use the API only when the core is installed. In this case, use `"optional"` (Forge: `mandatory = false`) or the Fabric `"suggests"` instead. Then read the next section.
 
 ## The one entry point
 
@@ -59,14 +55,11 @@ import dev.reflowing.api.v1.ReflowingApi;
 ReflowingApi api = Reflowing.api();
 ```
 
-`Reflowing.api()` returns the API of the installed core. It is looked up once, cached, and safe to call from any thread.
-Every other object in the API is reached from it.
+`Reflowing.api()` returns the API of the installed core. The core looks it up once and caches it. You can call it from any thread. You reach every other object in the API from this one.
 
 ## When the core is not installed
 
-`Reflowing.api()` throws `IllegalStateException("Reflowing Core is not loaded")` when no core is present. If the API
-classes are not on the class path at all (your dependency is optional), the first reference to them throws
-`NoClassDefFoundError` instead. Keep every API call in a class that is only touched after you have checked:
+If no core is present, `Reflowing.api()` throws `IllegalStateException("Reflowing Core is not loaded")`. If the API classes are not on the class path at all, your dependency is optional. In this case, the first reference to them throws `NoClassDefFoundError`. Put every API call in a class that your code touches only after a check:
 
 ```java
 public final class ReflowingLink {
@@ -84,14 +77,16 @@ public final class ReflowingLink {
 }
 ```
 
-On Forge-family loaders you can also check `ModList.get().isLoaded("reflowing")`, on Fabric
-`FabricLoader.getInstance().isModLoaded("reflowing")`, before you touch a class that names the API.
+You can also check the loader before you touch a class that names the API:
+
+- On Forge-family loaders, use `ModList.get().isLoaded("reflowing")`.
+- On Fabric, use `FabricLoader.getInstance().isModLoaded("reflowing")`.
 
 ## Revision checks
 
-The API only ever grows: a method added in revision N exists whenever the installed core reports a revision of N or more.
+The API only grows. A method added in revision N exists when the installed core reports revision N or more.
 
-- `Reflowing.REVISION` is a compile-time constant. It is inlined into your jar, so it is the revision you compiled against.
+- `Reflowing.REVISION` is a compile-time constant. The compiler puts it into your jar, so it is the revision that you compiled against.
 - `ReflowingApi.revision()` is the revision of the installed core.
 
 ```java
@@ -101,15 +96,11 @@ if (installed < 6) {
 }
 ```
 
-Methods added after revision 1 are Java `default` methods on the interface, so a newer jar of yours running on an
-older core still loads; it just gets the documented default (an empty list, `false`, `null`). Each such method says
-what the default is. The [revision history](revisions.md) lists what arrived when.
+Each method added after revision 1 is a Java `default` method on the interface. Because of this, a newer jar of yours can run on an older core and still load. The method then returns its documented default (an empty list, `false` or `null`). Each such method names its default. The [revision history](revisions.md) lists what arrived in each revision.
 
 ## Declare what your mod needs
 
-The core does nothing on its own. Installed alone, it is idle: no planner, no stored plates, no worker threads, no
-deferred chunk steps. It wakes up when a mod says what it needs. Do this once, at mod start (your constructor or
-initializer), before any world loads:
+The core does nothing on its own. When the core is installed alone, it is idle. It has no planner, no stored plates, no worker threads and no deferred chunk steps. It starts when a mod declares what it needs. Declare your needs one time, at mod start, before any world loads. Do this in your constructor or initializer:
 
 ```java
 Reflowing.api().require("yourmod", Need.HEIGHTS);    // ground heights only
@@ -119,32 +110,28 @@ Reflowing.api().require("yourmod", Need.NETWORKS);   // streams, lakes, sinks an
 | Need | What you get |
 |---|---|
 | `Need.HEIGHTS` | `watersFor(level).heights()` works. Nothing is planned or stored, so every stream and plate question answers "none". |
-| `Need.NETWORKS` | Implies `HEIGHTS`. Watersheds are planned and stored exactly as in a full install. |
+| `Need.NETWORKS` | Implies `HEIGHTS`. The core plans and stores watersheds exactly as in a full install. |
 
-Declaring `Need.NETWORKS` is a signed-only call; from an unsigned jar it counts as `Need.HEIGHTS`. See
-[Signed-only calls](signed-only.md). Streams Reflowing declares `NETWORKS` itself, so with it installed the full plan
-exists whatever you declare.
+Declaring `Need.NETWORKS` is a signed-only call. From an unsigned jar, it counts as `Need.HEIGHTS`. Read [Signed-only calls](signed-only.md). Streams Reflowing declares `NETWORKS` itself. When Streams Reflowing is installed, the full plan exists, whatever you declare.
 
-What "none" means in a heights-only install:
+In a heights-only install, "none" has these meanings:
 
-- `planAt` and `planWithin` return the none plan (`none()` is true, `inChannel()` and `inCorridor()` are false)
-- `lakeAt` returns `null`, `lakeSurfaceAt` returns `Streams.NO_LAKE`
-- `sinksNear` and `sinksOf` return empty lists, `directionNear` returns `false`
-- `plates().ready(...)` returns `false`, `plates().whenReady(...)` returns an already-failed future (`IllegalStateException`)
-- `heights().prepared(...)` returns `NaN`
+- `planAt` and `planWithin` return the none plan (`none()` is true, `inChannel()` and `inCorridor()` are false).
+- `lakeAt` returns `null`. `lakeSurfaceAt` returns `Streams.NO_LAKE`.
+- `sinksNear` and `sinksOf` return empty lists. `directionNear` returns `false`.
+- `plates().ready(...)` returns `false`. `plates().whenReady(...)` returns an already-failed future (`IllegalStateException`).
+- `heights().prepared(...)` returns `NaN`.
 
 ### Who carves what
 
-Two read-only questions tell you what a world actually has:
+Two read-only calls tell you what a world has:
 
-- `api.streamsCarved()` is true when Streams Reflowing is installed, so surface streams and lakes really are carved. If
-  your mod alone declared `NETWORKS`, the network exists only as data and nothing is carved: do not draw streams then.
-- `api.largeRiversPresent()` is true when the large-rivers module is installed. It is a signed-only call until Rivers
-  Reflowing is released (unsigned callers get `false`).
+- `api.streamsCarved()` is true when Streams Reflowing is installed. Then the core really carves surface streams and lakes. If only your mod declared `NETWORKS`, the network exists only as data and the core carves nothing. In this case, do not draw streams.
+- `api.largeRiversPresent()` is true when the large-rivers module is installed. It is a signed-only call until Rivers Reflowing is released. Unsigned callers get `false`.
 
 ## Getting a level's planner
 
-Everything about one level is behind a `Waters` object:
+A `Waters` object holds everything about one level:
 
 ```java
 Waters w = api.watersFor(worldGenLevel);   // created on first use; call from world generation
@@ -152,41 +139,32 @@ Waters existing = api.waters(serverLevel); // only if it already exists, otherwi
 Waters overworld = api.current();          // the overworld's planner, or null before it exists
 ```
 
-- `watersFor(WorldGenLevel)` creates the planner on first use. Creating it reads and calibrates the terrain, so call it
-  from world generation, not from an event handler.
-- `waters(ServerLevel)` never creates one. In a heights-only install nothing else creates it either, so it stays `null`
-  until some caller has used `watersFor`.
-- All three return `null` while nothing has declared a need.
+- `watersFor(WorldGenLevel)` creates the planner on first use. To create it, the core reads and calibrates the terrain. Call it from world generation, not from an event handler.
+- `waters(ServerLevel)` never creates a planner. In a heights-only install, nothing else creates it. So it stays `null` until a caller uses `watersFor`.
+- All three calls return `null` while no mod has declared a need.
 
-`Waters` has four parts: `heights()`, `streams()`, `plates()` and `shape()`. The next guides cover them.
+`Waters` has four parts: `heights()`, `streams()`, `plates()` and `shape()`. The next guides describe them.
 
-## Things the API hands you are views
+## The objects that the API gives you are views
 
-Everything the API returns (`Waters`, `StreamPlan`, `PlateRef`, `LakeRef`, `SinkPoint`, lists) is a read-only view of the
-engine's own object, not a copy.
+Everything that the API returns is a read-only view of an object in the engine. It is not a copy. This applies to `Waters`, `StreamPlan`, `PlateRef`, `LakeRef`, `SinkPoint` and lists.
 
-- Never cast a view to anything.
-- Never implement a view interface yourself.
-- Never modify a returned array or list.
-- Make your own `PlateRef` with `Plates.ref`, a `FlowLayer` with `FlowLayers.layer`, a `PlannerConfig` with
-  `Planners.config(...).build()`.
-- `PlateRef` and `SinkPoint` have value equality and can be map keys.
-- Compare plans with `StreamPlan.none()`, not against any constant.
+- Do not cast a view to any other type.
+- Do not implement a view interface yourself.
+- Do not modify a returned array or list.
+- To make your own `PlateRef`, use `Plates.ref`. To make a `FlowLayer`, use `FlowLayers.layer`. To make a `PlannerConfig`, use `Planners.config(...).build()`.
+- `PlateRef` and `SinkPoint` have value equality. You can use them as map keys.
+- To compare plans, use `StreamPlan.none()`. Do not compare against any constant.
 
-You implement only the interfaces in `spi`. See [Interfaces you implement](spi.md).
+You implement only the interfaces in `spi`. Read [Interfaces you implement](spi.md).
 
 ## Other things the API does not do
 
-The stream fluid, the stream blocks, particles, sounds, waterfall detection and the currents all belong to the core.
-There is nothing to register or start for them, and no "effects" interface. Currents of your own can be added with
-`FlowLayers.register`, which is signed-only.
+The stream fluid, the stream blocks, particles, sounds, waterfall detection and the currents all belong to the core. You do not register or start any of them. There is no "effects" interface. To add currents of your own, use `FlowLayers.register`. This call is signed-only.
 
-`api.densityFunctionTypes()` returns the ids of the density function types this install registers for a terrain
-datapack to use (for example `streamsreflowing:river_surface`). It is a fixed answer for the install and is safe to ask
-at mod construction.
+`api.densityFunctionTypes()` returns the ids of the density function types that this install registers. A terrain datapack can use these types (for example `streamsreflowing:river_surface`). The answer is fixed for the install. You can ask for it safely at mod construction.
 
-`api.diagnostics()` offers a few readings for logs and debug commands: `carveTraceWindow()`, `roofPossible(x0, z0, size)`
-and `workerThreadPrefix()`.
+`api.diagnostics()` gives a few readings for logs and debug commands: `carveTraceWindow()`, `roofPossible(x0, z0, size)` and `workerThreadPrefix()`.
 
 ## Next
 
