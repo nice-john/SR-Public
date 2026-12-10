@@ -45,7 +45,7 @@ Start with [Getting started](docs/api/getting-started.md). It is the entry page 
 | [Interfaces you implement (spi)](docs/api/spi.md) | Terrain, Wetness and the hook and producer interfaces |
 | [The shared settings screen](docs/api/settings-screen.md) | Adding your mod's tab and rows to the Reflowing settings screen |
 | [Threading rules](docs/api/threading.md) | What you can call from where, and what blocks |
-| [Signed-only calls](docs/api/signed-only.md) | What every mod can read, and what needs a jar signed by the family or a verified collaborator |
+| [Signed-only calls](docs/api/signed-only.md) | What every mod can read during the beta, what needs a partner's signed jar, and how to become a partner |
 | [Revision history](docs/api/revisions.md) | What each API revision added |
 
 **For datapack authors, mod authors and modpack makers (no code)**
@@ -70,15 +70,19 @@ Start with the [Datapacks overview](docs/datapacks/README.md). It is the entry p
 - "I want my own bank blocks, or lava streams": [Bank styles](docs/datapacks/bank-styles.md) and
   [Hydraulic banks](docs/datapacks/hydraulic-banks.md).
 
-## Becoming a verified collaborator
+## The API is in beta: partners and signed jars
 
-Every mod can read from the API. A few calls need a jar signed by the Reflowing family or by a verified collaborator. These calls are:
+The Reflowing API is in beta. During the beta, every mod can read from the API, but some calls are for partners only. These calls are:
 
 - the distant-view helpers
 - the registration hooks
 - running your own planner
 
-If your mod needs these calls, open an issue in this repository. The developer will contact you. Read [Signed-only calls](docs/api/signed-only.md).
+**Why.** These calls change what generates, or they feed distant views. If they are used incorrectly, they can break worlds, or make the same world generate differently on two machines. During the beta, the developer checks each partner mod with the core before it can use these calls. A partner mod is identified by its signed jar.
+
+**When the API exits beta, all functionality will be available to every mod.** Then, no signature is necessary.
+
+To become a partner, read [Becoming a partner](docs/api/signed-only.md#becoming-a-partner).
 
 ## Filing issues
 

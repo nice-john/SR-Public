@@ -7,7 +7,11 @@
 - `ChannelShape` and `Platform`
 - the settings tabs and rows
 
-A small set of calls is limited to jars that the Reflowing family or a verified collaborator signed. These calls serve distant views, or they change what generates. Everything else in the API works in the same way for everyone.
+The API is in beta. During the beta, a small set of calls is limited to jars that the Reflowing family or a partner signed. These calls serve distant views, or they change what generates. Everything else in the API works in the same way for everyone.
+
+**Why.** If these calls are used incorrectly, they can break worlds, or make the same world generate differently on two machines. During the beta, the developer checks each partner mod with the core before it can use these calls.
+
+**When the API exits beta, all functionality will be available to every mod**, and no signature is necessary.
 
 ## What needs a signed jar
 
@@ -49,7 +53,7 @@ if (Reflowing.api().companion().accepted()) {
 }
 ```
 
-`Companion.accepted()` reports if the family or a verified collaborator signed the **jar of the calling class**. It also answers for `Heights.ground`. When it is `false`, `ground` uses the game's own read.
+`Companion.accepted()` reports if the family or a partner signed the **jar of the calling class**. It also answers for `Heights.ground`. When it is `false`, `ground` uses the game's own read.
 
 When the core ignores a hook or a flow-layer registration, it writes one warning line to the log. The line names the calling class. So a refusal is never silent.
 
@@ -60,6 +64,13 @@ Your code does not change between a signed build and an unsigned build. Write th
 - For a hook or a producer, the refusal means "no effect".
 - For heights, the refusal means the slower correct path.
 
-## Becoming a verified collaborator
+## Becoming a partner
 
-If your mod needs one of these calls, open an issue in this repository. Say what you are building. The developer will contact you about the verification of your jar.
+1. **Open an issue** in this repository. Say what you are building and which signed-only calls you need.
+2. **The developer contacts you.** The developer checks your mod with the core.
+3. **The developer signs your first jar.** You send your release jar. The developer signs it with the Reflowing family key and sends it back to you. You publish the signed jar without changes. The signed-only calls work for this jar immediately. No new release of the core is necessary.
+4. **You get your own signing key.** After that, the developer gives you a key to sign your own builds. A core release then trusts your key. From that release, you sign your jars yourself.
+
+Keep your signing key private. Do not put it in a public repository.
+
+Until your own key is trusted, send each new release jar to the developer for signature.
