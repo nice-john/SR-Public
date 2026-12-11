@@ -1,6 +1,6 @@
 # Revision history
 
-`Reflowing.REVISION` is 11. The revision grows by one in two cases: when the API adds methods, and when a call opens to more callers. The API only adds methods. It never changes or removes them. So code that you compiled against an older revision keeps working on a newer core.
+`Reflowing.REVISION` is 12. The revision grows by one in two cases: when the API adds methods, and when a call opens to more callers. The API only adds methods. It never changes or removes them. So code that you compiled against an older revision keeps working on a newer core.
 A method added in revision N exists when `ReflowingApi.revision()` is at least N. Each such method is a Java `default` method. It names its own default for an older core.
 
 | Revision | Added |
@@ -16,6 +16,7 @@ A method added in revision N exists when `ReflowingApi.revision()` is at least N
 | 9 | `Streams.greatLakeSurfaceAt` and `Streams.GREAT_LAKE_UNKNOWN` |
 | 10 | The access model became looser: the calls that were then opened no longer needed a signed jar |
 | 11 | The access model as it is now: plan reads are open to every mod; distant-view calls and any call that changes what generates need a signed jar (read [Signed-only calls](signed-only.md)) |
+| 12 | `Hooks.heightSource` and `HeightSource`: a partner's ground heights for the overworld (signed only; read [HeightSource](spi.md#heightsource)) |
 
 These are the defaults on an older core for the calls that you can meet:
 
@@ -30,3 +31,4 @@ These are the defaults on an older core for the calls that you can meet:
 | `PlungePool.hasDryDoorway` | `false` |
 | `PlungePool.hasWetDoor` | `true` |
 | `Streams.greatLakeSurfaceAt` | `GREAT_LAKE_UNKNOWN` |
+| `Hooks.heightSource` | does nothing |

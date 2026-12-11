@@ -19,7 +19,7 @@ The API is in beta. During the beta, a small set of calls is limited to jars tha
 |---|---|
 | **`Companion`**: every method (fast heights, held-copy heights, raw and finished ground scopes, structure questions) | the refusal value of each method, below |
 | **`Heights.ground`**: the accelerated mechanism and shared memo | a correct answer from the game's own read, on the calling thread (exact, slower) |
-| **`Hooks.deadEnds`**, **`Hooks.resurgence`**, **`Hooks.footprintVeto`**, **`Hooks.continents`** | the core ignores the registration and logs one warning line that names your class |
+| **`Hooks.deadEnds`**, **`Hooks.resurgence`**, **`Hooks.footprintVeto`**, **`Hooks.continents`**, **`Hooks.heightSource`** | the core ignores the registration and logs one warning line that names your class |
 | **`FlowLayers.register`** | the core ignores the registration and logs one warning line that names your class |
 | **`Planners.create`** | throws `IllegalStateException` |
 | **Declaring `Need.NETWORKS`** | counts as `Need.HEIGHTS`: you read the network that the modules of the family plan and carve, never a network planned only as data for you |

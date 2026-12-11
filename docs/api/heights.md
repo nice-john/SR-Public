@@ -29,6 +29,8 @@ The stream planner reads through the same mechanism. So the core, the planner an
 - Give it the whole batch that you have. The core splits and gathers the columns itself.
 - The core checks the band on a sample, not on every column.
 
+**A partner's height source.** A signed partner mod can supply the ground heights of the overworld (`Hooks.heightSource`, revision 12). When a new world takes the source, `ground` answers from it, and the stream planner reads it too. The source must pass the same check as every mechanism of the core. Read [HeightSource](spi.md#heightsource).
+
 **Who gets the fast path.** The shared mechanism and its memo serve signed family and partner jars. Any other caller still gets a correct answer. That answer is the game's own read, on the calling thread. It is exact but slower. Nothing else about the call changes. `Companion.accepted()` tells you which case applies to you. Read [Signed-only calls](signed-only.md).
 
 ## The other height reads

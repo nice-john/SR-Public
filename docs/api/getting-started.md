@@ -1,6 +1,6 @@
 # Getting started with the Reflowing API
 
-The Reflowing API lets another mod read what Reflowing Core has planned for the water in a world. A mod can read where streams run, where lakes and waterfalls are, which way the water flows, and how high the ground is. This is API **revision 11**.
+The Reflowing API lets another mod read what Reflowing Core has planned for the water in a world. A mod can read where streams run, where lakes and waterfalls are, which way the water flows, and how high the ground is. This is API **revision 12**.
 
 The public API has two packages:
 

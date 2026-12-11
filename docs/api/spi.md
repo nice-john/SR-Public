@@ -70,6 +70,46 @@ public interface FootprintVeto {
 
 With this interface, you decide if a structure can stand where it wants to stand. Use it for water that you put elsewhere (cave streams, cavern lakes). The core asks once for each candidate whose footprint it found clear. The plates around the candidate are already built. The box is in world coordinates. It is inclusive and already padded. Return `true` when your water meets the box. The veto must be pure and cheap. It must not build a plate. It must not load a chunk.
 
+## HeightSource
+
+```java
+public interface HeightSource {
+    String id();                                         // "modid:name", recorded in the world
+    String version();                                    // recorded beside the id
+    void ground(int[] xs, int[] zs, int[] out, int n);   // OCEAN_FLOOR_WG heights, a batch
+}
+```
+
+With this interface, your mod supplies the ground heights of the overworld. For example, a distant-view mod can have a faster or more accurate ground reader. The core then plans streams and watersheds on your heights. It also answers `Heights.ground` from them, so all mods read the same ground.
+
+Register the source at mod construction, before any world loads:
+
+```java
+Reflowing.api().hooks().heightSource(new MyGround());
+```
+
+This call is signed-only and was added in revision 12. Check `Reflowing.api().revision() >= 12` first. From an unsigned jar, the core ignores the registration and writes one warning line to the log.
+
+**What `ground` must answer.** `out[i]` is the ground at `(xs[i], zs[i])`, for `i < n`. The ground has the meaning of the game's `getBaseHeight(OCEAN_FLOOR_WG)`: the top solid block plus one, or the sea floor under water.
+
+- The same column must always get the same answer.
+- The core calls `ground` from any thread, often from several threads at the same time. Batches have up to a few hundred columns.
+- Answer from your own data or calculation. Do not load or generate a chunk. Do not wait for the server thread. Do not call the height reads of the Reflowing API.
+- If a call throws, the core answers that batch with the game's own read and writes one warning line.
+
+**The check.** The core uses your source only in a new world, and only when the source passes the check that every read mechanism of the core must pass. The core compares your heights with the game's own read on a sample of at least 4,096 columns and at least 4,096 land columns. The source passes when every column is in the safe band (at most 6 blocks below the game's number and at most 2 above it), or when at least 99% of the columns are in the band and no column is more than 3 blocks above. Columns where a cave breaks through the surface are set aside, as in the core's own check. The source must pass on all columns and on the land columns. When it fails, the core writes one log line with the numbers and reads as it does without your source.
+
+**One source for each world.** When a new world is made with your source, the core records the `id` and the `version` in the world. When the world loads again:
+
+- If the same source is installed at the same version, the core uses it again. It does not check it again.
+- If the source is missing, or has a different version, the core writes a warning. In single player, the player also sees the warning in chat. The core then reads with the read that it recorded as the fallback when the world was made. Plates that are already built do not change.
+
+A world that was made without your source never switches to it. Change `version()` whenever your heights can change. Keep it the same otherwise.
+
+**What does not use your source.** Other dimensions. The large rivers and the raw-ground and large-detail scopes of `Companion` (they keep the game's read). The stream planner when the large rivers are part of the terrain (it then reads the terrain without them). A player's machine that helps the server build plates does not help in a world that reads a source.
+
+`/streams api` shows the ground source of the session: the id and version of the source, or `core`.
+
 ## FlowLayerProducer
 
 ```java

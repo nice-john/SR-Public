@@ -33,7 +33,7 @@ Find your kind of reader in this list. Open the link in the same entry.
 
 ## The guides
 
-**For mod authors (Java): the Reflowing API, revision 11**
+**For mod authors (Java): the Reflowing API, revision 12**
 
 Start with [Getting started](docs/api/getting-started.md). It is the entry page for the API guides.
 
