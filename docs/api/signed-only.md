@@ -69,8 +69,49 @@ Your code does not change between a signed build and an unsigned build. Write th
 1. **Open an issue** in this repository. Say what you are building and which signed-only calls you need.
 2. **The developer contacts you.** The developer checks your mod with the core.
 3. **The developer signs your first jar.** You send your release jar. The developer signs it with the Reflowing family key and sends it back to you. You publish the signed jar without changes. The signed-only calls work for this jar immediately. No new release of the core is necessary.
-4. **You get your own signing key.** After that, the developer gives you a key to sign your own builds. A core release then trusts your key. From that release, you sign your jars yourself.
+4. **You make your own signing key.** Make a key on your own computer (see [How to sign your jar](#how-to-sign-your-jar)). Send the developer only its SHA-256 fingerprint. Do not send the key or its password. A core release then trusts your fingerprint. From that release, you sign your jars yourself.
 
-Keep your signing key private. Do not put it in a public repository.
+Until a core release trusts your fingerprint, send each new release jar to the developer for signature.
 
-Until your own key is trusted, send each new release jar to the developer for signature.
+## How to sign your jar
+
+You need the `keytool` and `jarsigner` commands. They come with every JDK.
+
+### 1. Make a key (one time)
+
+```
+keytool -genkeypair -alias mymod -keyalg RSA -keysize 4096 -validity 9125 -storetype PKCS12 -keystore mymod-release.p12
+```
+
+`keytool` asks for a password and for your name. Keep the file `mymod-release.p12` and its password private. Do not put them in a repository. Keep a backup. If you lose the key, you need a new fingerprint and a new core release that trusts it.
+
+### 2. Get the fingerprint
+
+```
+keytool -list -v -keystore mymod-release.p12 -alias mymod
+```
+
+Find the line `SHA256:`. Send this value to the developer. The fingerprint is public information. It does not let anyone sign as you.
+
+### 3. Sign the final jar
+
+Sign the jar that you publish, as the **last** step of your build. Do the obfuscation and the loader remap first. A tool that changes the jar after you sign it breaks the signature, and the core then treats the jar as unsigned.
+
+```
+jarsigner -keystore mymod-release.p12 -storetype PKCS12 -digestalg SHA-256 mymod-1.0.0.jar mymod
+```
+
+In a build script, read the password from an environment variable. For example: `jarsigner ... -storepass:env MYMOD_SIGN_PASS ...`. Do not write the password in the script.
+
+### 4. Check the jar
+
+```
+jarsigner -verify mymod-1.0.0.jar
+keytool -printcert -jarfile mymod-1.0.0.jar
+```
+
+The first command must print `jar verified`. The second command must show your SHA-256 fingerprint. In the game, `Companion.accepted()` is `true` when the core trusts the jar.
+
+### What the signature protects
+
+The signature covers the contents of every file in the jar. If a person copies your signature files into a different jar, or changes one class in your signed jar, the check fails. Only a person with your key file and its password can sign as you.
