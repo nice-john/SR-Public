@@ -57,3 +57,14 @@ In a heights-only install, `prepared` returns `NaN` everywhere, because nothing 
 - To match the ground that a stream was carved into: use `prepared`. Where it is `NaN`, fall back to `ground`.
 - To fill a large lattice in the way that the planner does: use `floorBatch`.
 - For everything else: use `ground`.
+
+## What finished ground covers
+
+The Companion has finished-ground calls: `requestFinishedGround`, `whenFinishedGround`, `finishedGroundReady` and `finishedGroundMissing`. Finished ground is the ground as the terrain density gives it. The core's terrain shaping is applied at density time.
+
+It is not the final ground of the world. The core makes more cuts later, while it writes the chunks:
+
+- stream channels and their banks
+- the shore taper around lakes. Near a lake, this taper can lower the ground up to about 25 blocks below the density ground.
+
+Finished ground is correct for everything away from water. To get the ground exactly as it ends up in the world, read the generated chunk. You can also read the game's heightmap after generation.
