@@ -163,7 +163,7 @@ Bits 16 to 23 of `flags` say which step of the carve decided the column. Read th
 
 ### Exact columns and estimates
 
-A column without `CARVED_ESTIMATE` is exact: it is the height and water that the carve itself makes. These are left out:
+A column without `CARVED_ESTIMATE` is exact: it is the height and water that the carve itself makes, on the ground as the world's generator leaves it for the carve (the noise, the surface rules and the vanilla carvers, so a cave mouth or ravine that opens through the ground is in the answer). These are left out:
 
 - the passes after the carve: the bed smoothing, the plunge pools and gullies, the bank and water skins
 - everything that generation puts on the ground after the carve: plants and trees, boulders, pumpkin patches, and the core's bank scenery (rocks, logs, slabs). `top` is the ground that these stand on.
