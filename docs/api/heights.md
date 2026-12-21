@@ -140,7 +140,7 @@ The core keeps the last 2,048 chunks answered for each level. An answer never go
 | `CARVED_ESTIMATE` | 16 | The answer is an estimate (read below) |
 | `CARVED_KIND_APPROX` | 32 | The top block is approximate: a later pass may repaint it. The height is not affected. |
 | `CARVED_CHUNK_ONLY` | 64 | The answer read blocks that the real chunk can hold differently: caves, water, or roofs that another feature or mod puts there |
-| `CARVED_UNCERTAIN_ORDER` | 128 | The answer read past the chunk. A neighbour chunk that is carved first can change it by a block or two. |
+| `CARVED_UNCERTAIN_ORDER` | 128 | The answer read a neighbour chunk's ground as that chunk's carve leaves it (a bank tied to the next chunk's bank, a drop into standing water, a waterfall). A neighbour chunk that is carved first can change it by a block or two. |
 | `CARVED_APPROX_GROUND` | 256 | The ground under the carve can differ here: a large river reshapes this chunk as it is carved |
 | `CARVED_BESIDE` | 512 | An exact column next to an estimated one. A pass that smooths across columns may still move it. |
 | `CARVED_WATER_STEP` | 1024 | The core's water stands higher within seven blocks. Once the chunk's water runs, a thin sheet of flowing water from the higher surface can lie one block over this one, so the water here can end up at `water + 1`. |
@@ -169,6 +169,7 @@ A column without `CARVED_ESTIMATE` is exact: it is the height and water that the
 - everything that generation puts on the ground after the carve: plants and trees, boulders, pumpkin patches, and the core's bank scenery (rocks, logs, slabs). `top` is the ground that these stand on.
 - structures
 - blocks that only the real chunk holds (`CARVED_CHUNK_ONLY`)
+- under heavy parallel generation, a stream's bed or bank can differ by a block where the carve reads a neighbour chunk's ground from before that neighbour's own carve and the core has already dropped its record of it. The core keeps that record for the most recent 192 carved chunks, so this is rare and depends on generation speed, not on the answer.
 
 A column with `CARVED_ESTIMATE` is in a part of the carve that the answer does not cover yet. Its `top` is the ground as the carve finds it, and its `water` is the stream's planned surface. Expect few of these. Each later core covers more of them.
 
