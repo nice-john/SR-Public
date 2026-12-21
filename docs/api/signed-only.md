@@ -17,7 +17,7 @@ The API is in beta. During the beta, a small set of calls is limited to jars tha
 
 | Call | What an unsigned caller gets instead |
 |---|---|
-| **`Companion`**: every method (fast heights, held-copy heights, raw and finished ground scopes, structure questions) | the refusal value of each method, below |
+| **`Companion`**: every method (fast heights, held-copy heights, raw and finished ground scopes, carved ground, structure questions) | the refusal value of each method, below |
 | **`Heights.ground`**: the accelerated mechanism and shared memo | a correct answer from the game's own read, on the calling thread (exact, slower) |
 | **`Hooks.deadEnds`**, **`Hooks.resurgence`**, **`Hooks.footprintVeto`**, **`Hooks.continents`**, **`Hooks.heightSource`** | the core ignores the registration and logs one warning line that names your class |
 | **`FlowLayers.register`** | the core ignores the registration and logs one warning line that names your class |
@@ -39,6 +39,8 @@ The API is in beta. During the beta, a small set of calls is limited to jars tha
 | `rawGroundScope(fill)`, `largeDetailScope(fill)` | `fill` runs as usual and the call answers `false` |
 | `rawGround`, `largeDetailGround`, `finishedGroundReady`, `largeDetailReady` | `false` |
 | `whenFinishedGround`, `whenLargeDetail`, `requestFinishedGround`, `finishedGroundMissing` | `null` |
+| `carvedGroundReady`, `carvedGround`, `carvedSurface` (revision 13) | `false`, output arrays untouched |
+| `whenCarvedGround`, `requestCarvedGround`, `carvedGroundMissing` (revision 13) | `null` |
 | `planningSpacing(level)` | `-1` |
 
 ## Telling a refusal from an empty answer
