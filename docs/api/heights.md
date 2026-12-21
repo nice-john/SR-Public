@@ -143,6 +143,7 @@ The core keeps the last 2,048 chunks answered for each level. An answer never go
 | `CARVED_UNCERTAIN_ORDER` | 128 | The answer read past the chunk. A neighbour chunk that is carved first can change it by a block or two. |
 | `CARVED_APPROX_GROUND` | 256 | The ground under the carve can differ here: a large river reshapes this chunk as it is carved |
 | `CARVED_BESIDE` | 512 | An exact column next to an estimated one. A pass that smooths across columns may still move it. |
+| `CARVED_WATER_STEP` | 1024 | The core's water stands higher within seven blocks. Once the chunk's water runs, a thin sheet of flowing water from the higher surface can lie one block over this one, so the water here can end up at `water + 1`. |
 
 ### The step bits
 
@@ -164,7 +165,8 @@ Bits 16 to 23 of `flags` say which step of the carve decided the column. Read th
 
 A column without `CARVED_ESTIMATE` is exact: it is the height and water that the carve itself makes. These are left out:
 
-- the passes after the carve: the bed smoothing, the plunge pools and gullies, the bank and water skins, plants and trees
+- the passes after the carve: the bed smoothing, the plunge pools and gullies, the bank and water skins
+- everything that generation puts on the ground after the carve: plants and trees, boulders, pumpkin patches, and the core's bank scenery (rocks, logs, slabs). `top` is the ground that these stand on.
 - structures
 - blocks that only the real chunk holds (`CARVED_CHUNK_ONLY`)
 
